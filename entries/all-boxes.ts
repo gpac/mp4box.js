@@ -15,6 +15,7 @@ export * from '#/boxes/cmex';
 export * from '#/boxes/cmin';
 export * from '#/boxes/cmpC';
 export * from '#/boxes/cmpd';
+export * from '#/boxes/cpat';
 export * from '#/boxes/co64';
 export * from '#/boxes/CoLL';
 export * from '#/boxes/colr';
