@@ -201,7 +201,7 @@ Video-specific information object:
 Audio-specific information object:
 
 - **sample_rate**: Number, sample rate as indicated in the media header,
-- **channel_count**: Number, number of channels as indicated in the media header,
+- **channel_count**: Number, number of channels as indicated in the media header (for E-AC3, derived from the first independent substream and its dependent channels in `dec3`),
 - **sample_size**: Number, size in bits of an uncompressed audio sample as indicated in the media header,
 
 #### onError(e)
