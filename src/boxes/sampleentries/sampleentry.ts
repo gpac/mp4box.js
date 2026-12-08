@@ -2,7 +2,7 @@ import { av1CBox } from '#/boxes/av1C';
 import { avcCBox } from '#/boxes/avcC';
 import { av3cBox } from '#/boxes/av3c';
 import { dca3Box } from '#/boxes/dca3';
-import type { dec3Box } from '#/boxes/dec3';
+import { dec3Box } from '#/boxes/dec3';
 import { sinfBox } from '#/boxes/defaults';
 import { esdsBox } from '#/boxes/esds';
 import { waveBox } from '#/boxes/qt/wave';
