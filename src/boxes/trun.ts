@@ -1,6 +1,7 @@
 import { FullBox } from '#/box';
 import type { MultiBufferStream } from '#/buffer';
 import {
+  ErrorCode,
   TRUN_FLAGS_CTS_OFFSET,
   TRUN_FLAGS_DATA_OFFSET,
   TRUN_FLAGS_DURATION,
@@ -8,6 +9,8 @@ import {
   TRUN_FLAGS_FLAGS,
   TRUN_FLAGS_SIZE,
 } from '#/constants';
+import { Log } from '#/log';
+import { claimImplicitSamples } from '#/parser';
 
 export class trunBox extends FullBox {
   static override readonly fourcc = 'trun' as const;
@@ -43,7 +46,28 @@ export class trunBox extends FullBox {
     this.sample_size = [];
     this.sample_flags = [];
     this.sample_composition_time_offset = [];
-    if (this.size - this.hdr_size > readBytes) {
+    let entrySize = 0;
+    for (const flag of [
+      TRUN_FLAGS_DURATION,
+      TRUN_FLAGS_SIZE,
+      TRUN_FLAGS_FLAGS,
+      TRUN_FLAGS_CTS_OFFSET,
+    ]) {
+      if (this.flags & flag) entrySize += 4;
+    }
+    if (entrySize === 0) {
+      // every sample takes the defaults, so nothing in the box limits the count
+      if (!claimImplicitSamples(stream, this.sample_count, 'trun')) {
+        return ErrorCode.ERR_INVALID_DATA;
+      }
+    } else {
+      if (this.sample_count * entrySize > this.size - this.hdr_size - readBytes) {
+        Log.error(
+          'BoxParser',
+          `trun declares ${this.sample_count} samples but has no room for their entries`,
+        );
+        return ErrorCode.ERR_INVALID_DATA;
+      }
       for (let i = 0; i < this.sample_count; i++) {
         if (this.flags & TRUN_FLAGS_DURATION) {
           this.sample_duration[i] = stream.readUint32();
