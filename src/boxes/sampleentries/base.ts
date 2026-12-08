@@ -3,6 +3,7 @@ import type { MultiBufferStream } from '#/buffer';
 import { Log } from '#/log';
 import type { av1CBox } from '../av1C';
 import type { avcCBox } from '../avcC';
+import type { colrBox } from '../colr';
 import type { hvcCBox } from '../hvcC';
 import type { lvcCBox } from '../lvcC';
 import type { vpcCBox } from '../vpcC';
@@ -164,6 +165,7 @@ export class TextSampleEntry extends SampleEntry {}
 export class VisualSampleEntry extends SampleEntry {
   av1C?: av1CBox;
   avcC?: avcCBox;
+  colr?: colrBox;
   hvcC?: hvcCBox;
   lvcC?: lvcCBox;
   vpcC?: vpcCBox;
