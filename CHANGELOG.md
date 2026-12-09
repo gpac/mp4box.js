@@ -1,5 +1,29 @@
 # mp4box
 
+## 2.7.0
+
+### Minor Changes
+
+- [#595](https://github.com/gpac/mp4box.js/pull/595) [`e176887`](https://github.com/gpac/mp4box.js/commit/e1768874ec41cf585a67ef2147fcc46a0f46ff25) Thanks [@dukesook](https://github.com/dukesook)! - Add cpat (ComponentPatternDefinitionBox) box parser
+
+### Patch Changes
+
+- [#598](https://github.com/gpac/mp4box.js/pull/598) [`550c33b`](https://github.com/gpac/mp4box.js/commit/550c33b620a3821211b7f59fa0f491ece580d1a4) Thanks [@clean99](https://github.com/clean99)! - Report E-AC3 channel counts from the first independent substream's `dec3` configuration, including its dependent channels, instead of the sample entry's container field.
+
+- [#596](https://github.com/gpac/mp4box.js/pull/596) [`6aa642b`](https://github.com/gpac/mp4box.js/commit/6aa642bfe61ef3f4753bd21f440548e4d811cde1) Thanks [@kevincommits](https://github.com/kevincommits)! - Write a version 1 `emsg` box in the version 1 layout. It was always written as version 0, so the 64-bit `presentation_time` was dropped and written as a `presentation_time_delta` of 0, and the fields came out in the version 0 order.
+
+- [#589](https://github.com/gpac/mp4box.js/pull/589) [`1624d2c`](https://github.com/gpac/mp4box.js/commit/1624d2c43888de2bbc4e83c28a140a419ee07ac1) Thanks [@zzoraemon043](https://github.com/zzoraemon043)! - Read and write the `mvhd` and `tkhd` volume as 8.8 fixed point. Fractional volumes were truncated (0.5 became 0), `print()` shifted the value a second time so full volume showed as 0, and `init()` set `mvhd.volume` to `0x0100`, which was then written as `0x0100 << 8` and came out as 0 in new audio files.
+
+- [#587](https://github.com/gpac/mp4box.js/pull/587) [`9a8402a`](https://github.com/gpac/mp4box.js/commit/9a8402a0970153583ea0751894a4198921a981b2) Thanks [@zzoraemon043](https://github.com/zzoraemon043)! - Read `numTemporalLayers` in `hvcC` and `lhvC` from all three of its bits. It was masked with `0xd`, so 2, 4 and 6 layers were read as 0 and 3, 5 and 7 as 1, and a rewritten `hvcC` kept the wrong value.
+
+- [#585](https://github.com/gpac/mp4box.js/pull/585) [`9500d91`](https://github.com/gpac/mp4box.js/commit/9500d918cd9ff4b559d347b5425e0f65643b5c63) Thanks [@bardrop](https://github.com/bardrop)! - Write the 4 reserved bits before `min_spatial_segmentation_idc` in `hvcC` as `1111`, as ISO/IEC 14496-15 requires.
+
+- [#593](https://github.com/gpac/mp4box.js/pull/593) [`0beba87`](https://github.com/gpac/mp4box.js/commit/0beba87624d44679687667a83ceb91eb37e7f70a) Thanks [@zzoraemon043](https://github.com/zzoraemon043)! - Write the object type indication of `mp4a` and `mp4v` codec strings in uppercase hexadecimal, as MP4Box does. MP3 in MP4 was reported as `mp4a.6b`, which Chromium's `canPlayType()` does not recognize; it is now `mp4a.6B`.
+
+- [#597](https://github.com/gpac/mp4box.js/pull/597) [`71cba2d`](https://github.com/gpac/mp4box.js/commit/71cba2d54dd7eeea18a49717e5cf9f4b52a4aed8) Thanks [@clean99](https://github.com/clean99)! - Declare the optional `colr` child on `VisualSampleEntry` so TypeScript callers can access parsed colour information after narrowing a sample entry. Parsing and the existing `hev1.colrs` collection are unchanged.
+
+- [#590](https://github.com/gpac/mp4box.js/pull/590) [`8d187c2`](https://github.com/gpac/mp4box.js/commit/8d187c2dfd66dc4f240d8a10bd60058e1e271087) Thanks [@zzoraemon043](https://github.com/zzoraemon043)! - Build the constraint bytes of the VVC codec string in the bit order stored in `vvcC`. When `gci_present_flag` was set, two bits of each byte were taken from the wrong place and the last two bits were dropped, so the string did not match the stream.
+
 ## 2.6.0
 
 ### Minor Changes
