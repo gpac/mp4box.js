@@ -2,6 +2,7 @@ import { av1CBox } from '#/boxes/av1C';
 import { avcCBox } from '#/boxes/avcC';
 import { av3cBox } from '#/boxes/av3c';
 import { dca3Box } from '#/boxes/dca3';
+import { dec3Box } from '#/boxes/dec3';
 import { sinfBox } from '#/boxes/defaults';
 import { esdsBox } from '#/boxes/esds';
 import { waveBox } from '#/boxes/qt/wave';
@@ -471,6 +472,25 @@ export class ac_4SampleEntry extends AudioSampleEntry {
 
 export class ec_3SampleEntry extends AudioSampleEntry {
   static override readonly fourcc = 'ec-3' as const;
+
+  dec3: dec3Box;
+
+  getChannelCount() {
+    // Independent substreams represent separate programs; use the first, not their sum.
+    const substream = this.dec3?.ind_subs?.[0];
+    if (!substream) return super.getChannelCount();
+
+    // ETSI TS 102 366, Table 4.3 and F.6.2.9/F.6.2.10.
+    let channels = [2, 1, 2, 3, 3, 4, 4, 5][substream.acmod] + substream.lfeon;
+    if (substream.num_dep_sub > 0) {
+      // Table F.6.1 lists additional unique channels, including pairs and single channels.
+      const channelCounts = [2, 2, 1, 1, 2, 2, 2, 1, 1];
+      for (let bit = 0; bit < channelCounts.length; bit++) {
+        if (substream.chan_loc & (1 << bit)) channels += channelCounts[bit];
+      }
+    }
+    return channels;
+  }
 }
 
 export class mlpaSampleEntry extends AudioSampleEntry {
