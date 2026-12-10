@@ -37,7 +37,7 @@ export class dfLaBox extends FullBox {
         stream.readUint8Array(13);
 
         // extract samplerate
-        this.samplerate = stream.readUint32() >> 12;
+        this.samplerate = stream.readUint32() >>> 12;
 
         // read to end of STREAMINFO
         stream.readUint8Array(20);
@@ -47,7 +47,10 @@ export class dfLaBox extends FullBox {
       }
 
       boxesFound.push(knownBlockTypes[type]);
-    } while (flagAndType & LASTMETADATABLOCKFLAG_MASK);
+    } while (
+      !(flagAndType & LASTMETADATABLOCKFLAG_MASK) &&
+      stream.getPosition() < this.start + this.size
+    );
 
     this.numMetadataBlocks = boxesFound.length + ' (' + boxesFound.join(', ') + ')';
   }
