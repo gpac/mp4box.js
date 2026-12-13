@@ -2799,15 +2799,20 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
     mdhd.modification_time = 0;
     mdhd.timescale = options.timescale || 1;
     mdhd.duration = options.media_duration || 0;
-    // @ts-expect-error FIXME:   some code expects language to be a number
-    mdhd.language = options.language || 'und';
+    const language = options.language || 'und';
+    // mdhd only holds an ISO 639-2/T code, packed as three 5-bit letters
+    mdhd.languageString = /^[a-z]{3}$/.test(language) ? language : 'und';
+    mdhd.language =
+      ((mdhd.languageString.charCodeAt(0) - 0x60) << 10) |
+      ((mdhd.languageString.charCodeAt(1) - 0x60) << 5) |
+      (mdhd.languageString.charCodeAt(2) - 0x60);
 
     const hdlr = mdia.addBox(new hdlrBox());
     hdlr.handler = options.hdlr || 'vide';
     hdlr.name = options.name || 'Track created with MP4Box.js';
 
     const elng = mdia.addBox(new elngBox());
-    elng.extended_language = options.language || 'fr-FR';
+    elng.extended_language = language;
 
     const minf = mdia.addBox(new minfBox());
 

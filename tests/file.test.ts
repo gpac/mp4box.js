@@ -76,7 +76,7 @@ describe('File Creation', () => {
     expect(newMP4.getInfo().tracks.length).toBe(1);
     expect(newMP4.getTrackById(1).samples.length).toBe(100);
     expect(newMP4.getBoxes('moof', false).length).toBe(100);
-    expect(ds.buffer.byteLength).toBe(40_591);
+    expect(ds.buffer.byteLength).toBe(40_590);
   });
 
   it('should create fragments with 1 sample each', async () => {
