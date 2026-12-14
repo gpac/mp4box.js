@@ -3044,6 +3044,8 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
       trun.sample_flags.push(sample_flags);
       trun.sample_composition_time_offset.push(sample.cts - sample.dts);
     }
+    // negative composition offsets need the signed field of a version 1 trun
+    trun.version = trun.sample_composition_time_offset.some(offset => offset < 0) ? 1 : 0;
 
     return moof;
   }
