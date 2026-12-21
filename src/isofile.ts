@@ -1759,7 +1759,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
       offset_in_chunk += sample.size;
 
       /* setting dts, cts, duration and rap flags */
-      if (j > last_sample_in_stts_run) {
+      if (stts && j > last_sample_in_stts_run) {
         stts_run_index++;
         if (last_sample_in_stts_run < 0) {
           last_sample_in_stts_run = 0;
@@ -1767,7 +1767,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
         last_sample_in_stts_run += stts.sample_counts[stts_run_index];
       }
       if (j > 0) {
-        trak.samples[j - 1].duration = stts.sample_deltas[stts_run_index];
+        trak.samples[j - 1].duration = stts ? stts.sample_deltas[stts_run_index] : 0;
         trak.samples_duration += trak.samples[j - 1].duration;
         sample.dts = trak.samples[j - 1].dts + trak.samples[j - 1].duration;
       } else {
@@ -2241,6 +2241,10 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
       for (let i = 0; i < meta.iloc.items.length; i++) {
         const itemloc = meta.iloc.items[i];
         const item = items[itemloc.item_ID];
+        if (!item) {
+          Log.warn('ISOFile', 'Item #' + itemloc.item_ID + ' in iloc has no entry in iinf');
+          continue;
+        }
         if (itemloc.data_reference_index !== 0) {
           Log.warn('Item storage with reference to other files: not supported');
           item.source = meta.dinf.boxes[itemloc.data_reference_index - 1];
