@@ -1547,6 +1547,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
         if (!trak_sgpds[k].used && trak_sgpds[k].version >= 2) {
           const sample_group_key = trak_sgpds[k].grouping_type + '/0';
           const sample_group_info = new SampleGroupInfo(trak_sgpds[k].grouping_type, 0);
+          sample_group_info.description = trak_sgpds[k] as Description;
           if (!trak.sample_groups_info[sample_group_key]) {
             trak.sample_groups_info[sample_group_key] = sample_group_info;
           }
@@ -1558,6 +1559,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
           if (!traf_sgpds[k].used && traf_sgpds[k].version >= 2) {
             const sample_group_key = traf_sgpds[k].grouping_type + '/0';
             const sample_group_info = new SampleGroupInfo(traf_sgpds[k].grouping_type, 0);
+            sample_group_info.fragment_description = traf_sgpds[k] as Description;
             sample_group_info.is_fragment = true;
             if (!traf.sample_groups_info[sample_group_key]) {
               traf.sample_groups_info[sample_group_key] = sample_group_info;
@@ -1577,6 +1579,8 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
   ) {
     sample.sample_groups = [];
     for (const k in sample_groups_info) {
+      // There is no sbgp when all the samples use the default group of the sgpd
+      const sbgp_entries = sample_groups_info[k].sbgp?.entries ?? [];
       sample.sample_groups[k] = {
         grouping_type: sample_groups_info[k].grouping_type,
         grouping_type_parameter: sample_groups_info[k].grouping_type_parameter,
@@ -1586,16 +1590,14 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
           sample_groups_info[k].last_sample_in_run = 0;
         }
         sample_groups_info[k].entry_index++;
-        if (sample_groups_info[k].entry_index <= sample_groups_info[k].sbgp.entries.length - 1) {
+        if (sample_groups_info[k].entry_index <= sbgp_entries.length - 1) {
           sample_groups_info[k].last_sample_in_run +=
-            sample_groups_info[k].sbgp.entries[sample_groups_info[k].entry_index].sample_count;
+            sbgp_entries[sample_groups_info[k].entry_index].sample_count;
         }
       }
-      if (sample_groups_info[k].entry_index <= sample_groups_info[k].sbgp.entries.length - 1) {
+      if (sample_groups_info[k].entry_index <= sbgp_entries.length - 1) {
         sample.sample_groups[k].group_description_index =
-          sample_groups_info[k].sbgp.entries[
-            sample_groups_info[k].entry_index
-          ].group_description_index;
+          sbgp_entries[sample_groups_info[k].entry_index].group_description_index;
       } else {
         sample.sample_groups[k].group_description_index = -1; // special value for not defined
       }

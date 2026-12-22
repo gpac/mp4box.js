@@ -1,4 +1,12 @@
-import { createFile, Log, MP4BoxBuffer, type sgpdBox } from '../entries/all';
+import {
+  createFile,
+  DataStream,
+  Endianness,
+  Log,
+  MP4BoxBuffer,
+  type sgpdBox,
+} from '../entries/all';
+import { getFilePath, loadAndGetInfo } from './common';
 
 function hex(value: string) {
   const bytes = new Uint8Array(value.length / 2);
@@ -37,24 +45,6 @@ describe('sgpd box', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('stops on unknown entries without a size (version 2)', () => {
-    // size 32, 'sgpd', version 2, grouping_type 'xxxx', default index 1, entry_count 1000, 8 bytes
-    const { sgpd } = parseSgpd(
-      hex(
-        '00000020' +
-          '73677064' +
-          '02000000' +
-          '78787878' +
-          '00000001' +
-          '000003e8' +
-          '0102030405060708',
-      ),
-    );
-
-    expect(sgpd.default_group_description_index).toBe(1);
-    expect(sgpd.entries).toEqual([]);
-  });
-
   it('still reads unknown entries when version 1 gives their size', () => {
     // size 32, 'sgpd', version 1, grouping_type 'xxxx', default_length 4, entry_count 2
     const { sgpd } = parseSgpd(
@@ -83,5 +73,72 @@ describe('sgpd box', () => {
     expect(
       sgpd.entries.map(e => (e as unknown as { roll_distance: number }).roll_distance),
     ).toEqual([-1, 2]);
+  });
+
+  it.each([
+    // sgpd of sample_group_default_desc.mp4 in the MPEG conformance files:
+    // default_length 1, default_group_description_index 2, entry_count 2
+    [
+      'default_length',
+      '0000001e' +
+        '73677064' +
+        '02000000' +
+        '6964656e' +
+        '00000001' +
+        '00000002' +
+        '00000002' +
+        '0100',
+      [[1], [0]],
+    ],
+    // default_length 0, default_group_description_index 2, entry_count 2, sizes 1 and 2
+    [
+      'description_length',
+      '00000027' +
+        '73677064' +
+        '02000000' +
+        '6964656e' +
+        '00000000' +
+        '00000002' +
+        '00000002' +
+        ('00000001' + '01') +
+        ('00000002' + '0203'),
+      [[1], [2, 3]],
+    ],
+  ])('reads and writes version 2 entries sized by %s', (_, value, entries) => {
+    const bytes = hex(value);
+    const { sgpd } = parseSgpd(bytes);
+
+    expect(sgpd.default_group_description_index).toBe(2);
+    expect(sgpd.entries.map(e => Array.from(e.data))).toEqual(entries);
+
+    const stream = new DataStream(undefined, 0, Endianness.BIG_ENDIAN);
+    sgpd.write(stream);
+    expect(new Uint8Array(stream.buffer, 0, stream.getPosition())).toEqual(bytes);
+  });
+
+  it('gives samples the default group of a version 2 box when there is no sbgp', async () => {
+    const { testFile } = getFilePath('isobmff', '01_simple.mp4');
+    const { mp4 } = await loadAndGetInfo(testFile, true);
+    // default_length 2, default_group_description_index 2, roll_distance -1 and 2
+    const { sgpd } = parseSgpd(
+      hex(
+        '00000020' +
+          '73677064' +
+          '02000000' +
+          '726f6c6c' +
+          '00000002' +
+          '00000002' +
+          '00000002' +
+          'ffff0002',
+      ),
+    );
+
+    const trak = mp4.moov.traks[0];
+    trak.mdia.minf.stbl.sgpds.push(sgpd);
+    mp4.buildTrakSampleLists(trak);
+
+    expect(trak.samples.length).toBeGreaterThan(0);
+    for (const sample of trak.samples)
+      expect(sample.sample_groups['roll/0'].description).toBe(sgpd.entries[1]);
   });
 });
