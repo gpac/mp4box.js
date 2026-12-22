@@ -11,6 +11,7 @@ export class itaiBox extends FullBox {
   timestamp_is_modified: number;
 
   parse(stream: MultiBufferStream) {
+    this.parseFullHeader(stream);
     this.TAI_timestamp = stream.readUint64();
     const status_bits = stream.readUint8();
     this.sychronization_state = (status_bits >> 7) & 0x01;

@@ -11,6 +11,7 @@ export class taicBox extends FullBox {
   clock_type: number;
 
   parse(stream: MultiBufferStream) {
+    this.parseFullHeader(stream);
     this.time_uncertainty = stream.readUint64();
     this.clock_resolution = stream.readUint32();
     this.clock_drift_rate = stream.readInt32();

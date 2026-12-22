@@ -1,21 +1,20 @@
-import { Box } from '#/box';
+import { FullBox } from '#/box';
 import type { MultiBufferStream } from '#/buffer';
 
-export class cmexBox extends Box {
+export class cmexBox extends FullBox {
   static override readonly fourcc = 'cmex' as const;
   box_name = 'CameraExtrinsicMatrixProperty' as const;
 
-  flags: number;
   pos_x: number;
   pos_y: number;
   pos_z: number;
-  version: number;
   quat_x: number;
   quat_y: number;
   quat_z: number;
   id: number;
 
   parse(stream: MultiBufferStream) {
+    this.parseFullHeader(stream);
     if (this.flags & 0x1) {
       this.pos_x = stream.readInt32();
     }
