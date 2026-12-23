@@ -267,6 +267,16 @@ export class AudioSampleEntry extends SampleEntry {
         this.extensions = stream.readUint8Array(16);
       } else if (this.version === 2) {
         this.extensions = stream.readUint8Array(36);
+        // The fields above hold fixed values (3 channels, 16 bits, 1 Hz) in version 2,
+        // the real ones are in the extension
+        const view = new DataView(
+          this.extensions.buffer,
+          this.extensions.byteOffset,
+          this.extensions.byteLength,
+        );
+        this.samplerate = view.getFloat64(4); // audioSampleRate
+        this.channel_count = view.getUint32(12); // numAudioChannels
+        this.samplesize = view.getUint32(20) || this.samplesize; // constBitsPerChannel, 0 if compressed
       }
     }
 
@@ -303,7 +313,9 @@ export class AudioSampleEntry extends SampleEntry {
     stream.writeUint16(this.samplesize);
     stream.writeUint16(0);
     stream.writeUint16(0);
-    stream.writeUint32(this.samplerate * (1 << this.samplerate_frac_bits));
+    // A rate that does not fit (e.g. 96 kHz in 16.16) is written as 0 instead of being truncated
+    const samplerate = this.samplerate * (1 << this.samplerate_frac_bits);
+    stream.writeUint32(samplerate > 0xffffffff ? 0 : samplerate);
     this.writeFooter(stream);
   }
 }
