@@ -51,20 +51,28 @@ export class Descriptor {
         ' at position ' +
         stream.getPosition(),
     );
+    const remaining = stream.byteLength - stream.getPosition();
     const desc = descTagToName[tag]
       ? new DESCRIPTOR_CLASSES[descTagToName[tag]](size)
-      : // @ts-expect-error FIXME: Descriptor expects a tag as first parameter
-        new Descriptor(size);
+      : new Descriptor(tag, Math.max(0, Math.min(size, remaining)));
 
     desc.parse(stream);
     return desc;
   }
 
   parseRemainingDescriptors(stream: DataStream) {
-    const start = stream.getPosition();
-    while (stream.getPosition() < start + this.size) {
-      const desc = this.parseOneDescriptor?.(stream);
-      this.descs.push(desc);
+    const end = stream.getPosition() + this.size;
+    while (stream.getPosition() < end) {
+      try {
+        const desc = this.parseOneDescriptor?.(stream);
+        this.descs.push(desc);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        // keep the descriptors read so far when padding or a cut short descriptor follows them
+        Log.warn('Descriptor', 'Ignoring invalid data at the end of a descriptor');
+        stream.seek(end);
+        break;
+      }
     }
   }
 }
