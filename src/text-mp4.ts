@@ -13,7 +13,7 @@ import { MP4BoxBuffer } from '#/mp4boxbuffer';
 export class VTTin4Parser {
   parseSample(data: TypedArray) {
     const cues: Array<Box> = [];
-    const stream = new MultiBufferStream(MP4BoxBuffer.fromArrayBuffer(data.buffer, 0));
+    const stream = new MultiBufferStream(MP4BoxBuffer.fromView(data, 0));
 
     while (!stream.isEof()) {
       const cue = parseOneBox(stream, false);
@@ -58,7 +58,7 @@ export class XMLSubtitlein4Parser {
       documentString: '',
       document: undefined as undefined | Document,
     };
-    const stream = new DataStream(sample.data.buffer);
+    const stream = new DataStream(MP4BoxBuffer.fromView(sample.data, 0));
     if (!sample.subsamples || sample.subsamples.length === 0) {
       res.documentString = stream.readString(sample.data.length);
     } else {
@@ -78,13 +78,13 @@ export class XMLSubtitlein4Parser {
 
 export class Textin4Parser {
   parseSample(sample: Sample) {
-    const stream = new DataStream(sample.data.buffer);
+    const stream = new DataStream(MP4BoxBuffer.fromView(sample.data, 0));
     const textString = stream.readString(sample.data.length);
     return textString;
   }
 
   parseConfig(data: TypedArray) {
-    const stream = new DataStream(data.buffer);
+    const stream = new DataStream(MP4BoxBuffer.fromView(data, 0));
     stream.readUint32(); // version & flags
     const textString = stream.readCString();
     return textString;
@@ -93,7 +93,7 @@ export class Textin4Parser {
 
 export class TX3GParser {
   parseSample(sample: Sample) {
-    const stream = new DataStream(sample.data.buffer);
+    const stream = new DataStream(MP4BoxBuffer.fromView(sample.data, 0));
     const size = stream.readUint16();
     if (size === 0) {
       // If size is 0, it indicates an empty text sample

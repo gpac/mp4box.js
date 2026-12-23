@@ -15,4 +15,12 @@ export class MP4BoxBuffer extends ArrayBuffer {
     mp4BoxBuffer.fileStart = fileStart;
     return mp4BoxBuffer;
   }
+
+  /** Copies only the bytes the view covers, which can be a part of its underlying buffer */
+  static fromView(view: ArrayBufferView, fileStart: number): MP4BoxBuffer {
+    const mp4BoxBuffer = new MP4BoxBuffer(view.byteLength);
+    new Uint8Array(mp4BoxBuffer).set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
+    mp4BoxBuffer.fileStart = fileStart;
+    return mp4BoxBuffer;
+  }
 }

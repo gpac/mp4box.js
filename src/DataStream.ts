@@ -954,7 +954,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapInt32Array(array.length, endianness);
@@ -982,7 +982,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapInt16Array(array.length, endianness);
@@ -1009,7 +1009,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapInt8Array(array.length);
@@ -1037,7 +1037,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapUint32Array(array.length, endianness);
@@ -1065,7 +1065,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapUint16Array(array.length, endianness);
@@ -1093,7 +1093,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapUint8Array(array.length);
@@ -1121,7 +1121,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapFloat64Array(array.length, endianness);
@@ -1149,7 +1149,7 @@ export class DataStream {
         this._buffer,
         this.byteOffset + this.position,
         array.buffer,
-        0,
+        array.byteOffset,
         array.byteLength,
       );
       this.mapFloat32Array(array.length, endianness);

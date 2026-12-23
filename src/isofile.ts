@@ -1259,7 +1259,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
     let offset = 0;
     for (const sample of samples) {
       if (sample.data) {
-        const mp4Buffer = MP4BoxBuffer.fromArrayBuffer(sample.data.buffer, offset);
+        const mp4Buffer = MP4BoxBuffer.fromView(sample.data, offset);
         mdat.stream.insertBuffer(mp4Buffer);
         offset += sample.data.byteLength;
       }
