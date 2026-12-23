@@ -21,9 +21,9 @@ export class colrBox extends Box {
       const tmp = stream.readUint8();
       this.full_range_flag = tmp >> 7;
     } else if (this.colour_type === 'rICC') {
-      this.ICC_profile = stream.readUint8Array(this.size - 4);
+      this.ICC_profile = stream.readUint8Array(this.size - this.hdr_size - 4);
     } else if (this.colour_type === 'prof') {
-      this.ICC_profile = stream.readUint8Array(this.size - 4);
+      this.ICC_profile = stream.readUint8Array(this.size - this.hdr_size - 4);
     }
   }
 }
