@@ -299,6 +299,21 @@ describe('File Segmentation', () => {
     expect(mp4.seek(3, false).time).toBe(expected.time);
   });
 
+  it('seeks to the last sample when every sample starts before the time', async () => {
+    const { testFile } = getFilePath('isobmff', '01_simple.mp4');
+    const { mp4 } = await loadAndGetInfo(testFile, true, true);
+
+    for (const trak of mp4.moov.traks) {
+      const last = trak.samples[trak.samples.length - 1];
+      const lastStart = Math.max(...trak.samples.map(sample => sample.cts));
+
+      const { time } = mp4.seekTrack(lastStart / last.timescale, false, trak);
+
+      expect(trak.nextSample).toBe(last.number);
+      expect(time).toBe(last.cts / last.timescale);
+    }
+  });
+
   it('seeks to a sample offset in a fragmented file', async () => {
     const { testFile } = getFilePath('isobmff', '10_fragments.mp4');
     const { mp4 } = await loadAndGetInfo(testFile, true);
