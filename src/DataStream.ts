@@ -414,7 +414,7 @@ export class DataStream {
    * @return The read Int32Array.
    */
   readInt32Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 4 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 4) : length;
     const arr = new Int32Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -436,7 +436,7 @@ export class DataStream {
    * @return The read Int16Array.
    */
   readInt16Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 2 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 2) : length;
     const arr = new Int16Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -479,7 +479,7 @@ export class DataStream {
    *  @return The read Uint32Array.
    */
   readUint32Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 4 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 4) : length;
     const arr = new Uint32Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -501,7 +501,7 @@ export class DataStream {
    * @return The read Uint16Array.
    */
   readUint16Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 2 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 2) : length;
     const arr = new Uint16Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -545,7 +545,7 @@ export class DataStream {
    * @return The read Float64Array.
    */
   readFloat64Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 8 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 8) : length;
     const arr = new Float64Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -567,7 +567,7 @@ export class DataStream {
    * @return The read Float32Array.
    */
   readFloat32Array(length?: number, endianness?: Endianness) {
-    length = length === undefined ? this.byteLength - this.position / 4 : length;
+    length = length === undefined ? Math.floor((this.byteLength - this.position) / 4) : length;
     const arr = new Float32Array(length);
     DataStream.memcpy(
       arr.buffer,
@@ -1678,7 +1678,7 @@ export class DataStream {
     for (let i = 0; i < structDefinition.length; i += 1) {
       const t = structDefinition[i][1];
       const v = this.readType(t, struct);
-      if (!v) {
+      if (v === undefined) {
         if (this.failurePosition === 0) {
           this.failurePosition = this.position;
         }
@@ -1869,11 +1869,11 @@ export class DataStream {
               case 'cstring':
               case 'utf16string':
               case 'string':
-                if (!length) {
+                if (length === undefined) {
                   value = [];
                   while (!this.isEof()) {
                     const u = this.readType(ta, struct);
-                    if (!u) break;
+                    if (u === undefined) break;
                     value.push(u);
                   }
                 } else {
@@ -1885,13 +1885,14 @@ export class DataStream {
                 break;
             }
           } else {
-            if (!length) {
+            if (length === undefined) {
               value = [];
-              while (true) {
+              while (!this.isEof()) {
                 const pos = this.position;
                 try {
                   const type = this.readType(ta, struct);
-                  if (!type) {
+                  // an element that takes no bytes would be read forever
+                  if (type === undefined || this.position === pos) {
                     this.position = pos;
                     break;
                   }
@@ -1905,7 +1906,7 @@ export class DataStream {
               value = new Array(length);
               for (let i = 0; i < length; i++) {
                 const type = this.readType(ta, struct);
-                if (!type) return;
+                if (type === undefined) return;
                 value[i] = type;
               }
             }
