@@ -3,6 +3,8 @@ import type { MultiBufferStream } from '#/buffer';
 import type { Entry } from '@types';
 import { MAX_UINT32 } from '#/constants';
 
+const INT32_MAX = 2_147_483_647;
+
 export class elstBox extends FullBox {
   static override readonly fourcc = 'elst' as const;
   box_name = 'EditListBox' as const;
@@ -28,7 +30,7 @@ export class elstBox extends FullBox {
   write(stream: MultiBufferStream) {
     const useVersion1 =
       this.entries.some(
-        entry => entry.segment_duration > MAX_UINT32 || entry.media_time > MAX_UINT32,
+        entry => entry.segment_duration > MAX_UINT32 || entry.media_time > INT32_MAX,
       ) || this.version === 1;
     this.version = useVersion1 ? 1 : 0;
 
