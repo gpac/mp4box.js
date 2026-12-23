@@ -17,7 +17,9 @@ export class VTTin4Parser {
 
     while (!stream.isEof()) {
       const cue = parseOneBox(stream, false);
-      if (cue.code === ErrorCode.OK && cue.box?.type === 'vttc') {
+      // a box that does not parse may leave the stream where it was
+      if (cue.code !== ErrorCode.OK) break;
+      if (cue.box?.type === 'vttc') {
         cues.push(cue.box);
       }
     }

@@ -525,6 +525,13 @@ export class DataStream {
   readUint8Array(length?: number) {
     this.assertByteAligned('readUint8Array');
     length = length === undefined ? this.byteLength - this.position : length;
+    // the copy below fails anyway when the bytes are not there; checking first avoids
+    // allocating a length that comes from the file, up to 2 GB for an MPEG-4 descriptor
+    if (length > this.byteLength - this.position) {
+      throw new RangeError(
+        `Cannot read ${length} bytes at position ${this.position}, only ${this.byteLength - this.position} left`,
+      );
+    }
     const arr = new Uint8Array(length);
     DataStream.memcpy(
       arr.buffer,

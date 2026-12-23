@@ -60,6 +60,7 @@ import { vmhdBox } from '#/boxes/vmhd';
 import { MultiBufferStream } from '#/buffer';
 import {
   ErrorCode,
+  MAX_IMPLICIT_SAMPLES,
   TFHD_FLAG_BASE_DATA_OFFSET,
   TFHD_FLAG_DEFAULT_BASE_IS_MOOF,
   TFHD_FLAG_SAMPLE_DESC,
@@ -150,6 +151,8 @@ export interface IsoFileOptions {
 export interface ISOFileParseOptions {
   /** Accept box types that are not valid four-character codes with a warning instead of aborting the parsing (default: false) */
   allowInvalidBoxTypes?: boolean;
+  /** Largest number of samples the file may declare without an entry for each one: an stsz with a constant sample_size, or a trun with no per-sample fields. One object is built per sample, so a few bytes could otherwise ask for billions of them (default: 4194304) */
+  maxImplicitSamples?: number;
 }
 
 export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
@@ -165,6 +168,10 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
   isProgressive = false;
   /** Boolean indicating if box types that are not valid four-character codes are accepted with a warning instead of aborting the parsing */
   allowInvalidBoxTypes = false;
+  /** Largest number of samples the file may declare without an entry for each one */
+  maxImplicitSamples = MAX_IMPLICIT_SAMPLES;
+  /** Number of samples declared so far without an entry for each one */
+  implicitSamples = 0;
   /** Boolean used to fire moov start event only once */
   moovStartFound = false;
   /** Callback called when the moov parsing starts */
@@ -234,6 +241,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
   constructor(stream?: MultiBufferStream, discardMdatData = true, options?: ISOFileParseOptions) {
     this.discardMdatData = discardMdatData;
     this.allowInvalidBoxTypes = options?.allowInvalidBoxTypes ?? false;
+    this.maxImplicitSamples = options?.maxImplicitSamples ?? MAX_IMPLICIT_SAMPLES;
     this.stream = stream ?? new MultiBufferStream();
     this.stream.isofile = this;
     if (stream) this.parse();
@@ -2310,9 +2318,17 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
     if (!this.meta) return;
 
     const item = this.items[item_id];
+    // the size is the sum of the iloc extent lengths, which a file can set to any value, so
+    // the buffer grows with the data that actually arrives instead of being reserved up front
+    const reserve = (end: number) => {
+      if (item.data.length >= end) return;
+      const grown = new Uint8Array(Math.min(item.size, Math.max(end, 2 * item.data.length)));
+      grown.set(item.data.subarray(0, item.alreadyRead));
+      item.data = grown;
+    };
     if (!item.data && item.size) {
       /* Not yet fetched */
-      item.data = new Uint8Array(item.size);
+      item.data = new Uint8Array(0);
       item.alreadyRead = 0;
       this.itemsDataSize += item.size;
       Log.debug(
@@ -2364,6 +2380,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
                 ')',
             );
 
+            reserve(item.alreadyRead + extent.length - extent.alreadyRead);
             // Note: this used to be a memcpy({ ... })
             DataStream.memcpy(
               item.data.buffer,
@@ -2402,6 +2419,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
                 ')',
             );
 
+            reserve(item.alreadyRead + lengthAfterStart);
             // Note: this used to be a memcpy({ ... })
             DataStream.memcpy(
               item.data.buffer,

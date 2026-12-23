@@ -1,9 +1,32 @@
 import type { MultiBufferStream } from '#/buffer';
 import type { BoxFourCC, IncompleteBox } from '@types';
 import { Log } from '#/log';
-import { ErrorCode } from '#/constants';
+import { ErrorCode, MAX_BOX_DEPTH, MAX_IMPLICIT_SAMPLES } from '#/constants';
 import { Box } from '#/box';
 import { BoxRegistry } from '#/registry';
+
+let depth = 0;
+
+/**
+ * Counts samples that a box declares without an entry for each one (an stsz with a constant
+ * sample_size, a trun with no per-sample fields) against the limit of the file, and returns
+ * false once the file asks for more. A few bytes can declare billions of such samples, and
+ * one object is built per sample.
+ */
+export function claimImplicitSamples(stream: MultiBufferStream, count: number, type: string) {
+  const isofile = stream.isofile;
+  const limit = isofile?.maxImplicitSamples ?? MAX_IMPLICIT_SAMPLES;
+  const total = (isofile?.implicitSamples ?? 0) + count;
+  if (total > limit) {
+    Log.error(
+      'BoxParser',
+      `'${type}' declares ${count} samples without an entry for each, more than the ${limit} allowed by maxImplicitSamples`,
+    );
+    return false;
+  }
+  if (isofile) isofile.implicitSamples = total;
+  return true;
+}
 
 export function parseUUID(stream: MultiBufferStream) {
   return parseHex16(stream);
@@ -164,6 +187,14 @@ export function parseOneBox(
       }
     }
   }
+  // container boxes parse their children through here, so without a limit a file that nests
+  // boxes inside themselves overflows the call stack
+  if (depth >= MAX_BOX_DEPTH) {
+    Log.error('BoxParser', `Box '${box_type}' is nested more than ${MAX_BOX_DEPTH} levels deep`);
+    stream.seek(start);
+    stream.removeRange(start);
+    return { code: ErrorCode.ERR_INVALID_DATA, type, size, hdr_size, start };
+  }
   box.original_size = originalSize;
   box.hdr_size = hdr_size;
   /* recording the position of the box in the input stream */
@@ -177,7 +208,13 @@ export function parseOneBox(
     );
     box.parseDataAndRewind(stream);
   }
-  const parseResult = box.parse(stream);
+  let parseResult: ReturnType<Box['parse']>;
+  depth++;
+  try {
+    parseResult = box.parse(stream);
+  } finally {
+    depth--;
+  }
   if (stream.inBitMode) {
     Log.warn('BoxParser', "Parsing of box '" + box_type + "' did not exit bit mode, realigning");
     while (stream.inBitMode) stream.exitBitMode(false);

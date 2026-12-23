@@ -1,5 +1,8 @@
 export const MAX_SIZE = Math.pow(2, 32);
 export const MAX_UINT32 = Math.pow(2, 32) - 1;
+// real files nest about 15 levels deep; the stack lasts a few thousand
+export const MAX_BOX_DEPTH = 100;
+export const MAX_IMPLICIT_SAMPLES = Math.pow(2, 22);
 
 // Flags
 export const TKHD_FLAG_ENABLED = 0x000001;

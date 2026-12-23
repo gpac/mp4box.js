@@ -1,5 +1,8 @@
 import { FullBox } from '#/box';
 import type { MultiBufferStream } from '#/buffer';
+import { ErrorCode } from '#/constants';
+import { Log } from '#/log';
+import { claimImplicitSamples } from '#/parser';
 
 export class stszBox extends FullBox {
   static override readonly fourcc = 'stsz' as const;
@@ -15,10 +18,23 @@ export class stszBox extends FullBox {
     if (this.version === 0) {
       this.sample_size = stream.readUint32();
       this.sample_count = stream.readUint32();
-      for (let i = 0; i < this.sample_count; i++) {
-        if (this.sample_size === 0) {
+      if (this.sample_size === 0) {
+        if (this.sample_count * 4 > this.size - (stream.getPosition() - this.start)) {
+          Log.error(
+            'BoxParser',
+            `stsz declares ${this.sample_count} samples but has no room for their sizes`,
+          );
+          return ErrorCode.ERR_INVALID_DATA;
+        }
+        for (let i = 0; i < this.sample_count; i++) {
           this.sample_sizes.push(stream.readUint32());
-        } else {
+        }
+      } else {
+        // nothing in the box limits this count, and one sample object is built per sample
+        if (!claimImplicitSamples(stream, this.sample_count, 'stsz')) {
+          return ErrorCode.ERR_INVALID_DATA;
+        }
+        for (let i = 0; i < this.sample_count; i++) {
           this.sample_sizes[i] = this.sample_size;
         }
       }
