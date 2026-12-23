@@ -1607,13 +1607,16 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
           description = sample_groups_info[k].description;
         }
         if (sample.sample_groups[k].group_description_index > 0) {
-          let index: number;
-          if (sample.sample_groups[k].group_description_index > 65535) {
-            index = (sample.sample_groups[k].group_description_index >> 16) - 1;
-          } else {
-            index = sample.sample_groups[k].group_description_index - 1;
+          let index = sample.sample_groups[k].group_description_index - 1;
+          if (index >= 0x10000) {
+            // 0x10001 is the first entry described in the track fragment itself
+            index -= 0x10000;
+            description = sample_groups_info[k].fragment_description;
+          } else if (sample_groups_info[k].description) {
+            // smaller values refer to the entries described in the track
+            description = sample_groups_info[k].description;
           }
-          if (description && index >= 0) {
+          if (description) {
             sample.sample_groups[k].description = description.entries[index];
           }
         } else {
