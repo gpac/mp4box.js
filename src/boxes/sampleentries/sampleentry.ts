@@ -3,6 +3,7 @@ import { avcCBox } from '#/boxes/avcC';
 import { av3cBox } from '#/boxes/av3c';
 import { dca3Box } from '#/boxes/dca3';
 import { dec3Box } from '#/boxes/dec3';
+import { dfLaBox } from '#/boxes/dfLa';
 import { sinfBox } from '#/boxes/defaults';
 import { esdsBox } from '#/boxes/esds';
 import { waveBox } from '#/boxes/qt/wave';
@@ -522,6 +523,14 @@ export class mhm2SampleEntry extends AudioSampleEntry {
 
 export class fLaCSampleEntry extends AudioSampleEntry {
   static override readonly fourcc = 'fLaC' as const;
+
+  dfLa: dfLaBox;
+
+  getSampleRate() {
+    // The samplerate field cannot hold more than 65535 Hz (it holds 48000 for 96 kHz),
+    // so the real rate is the one in the STREAMINFO block of dfLa.
+    return this.dfLa?.samplerate || super.getSampleRate();
+  }
 }
 
 export class av3aSampleEntry extends AudioSampleEntry {
