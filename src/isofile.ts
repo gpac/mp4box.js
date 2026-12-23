@@ -1794,13 +1794,6 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
           sample.is_sync = false;
           sample.degradation_priority = 0;
         }
-        if (subs) {
-          if (subs.entries[subs_entry_index].sample_delta + last_subs_sample_index === j + 1) {
-            sample.subsamples = subs.entries[subs_entry_index].subsamples;
-            last_subs_sample_index += subs.entries[subs_entry_index].sample_delta;
-            subs_entry_index++;
-          }
-        }
       } else {
         sample.is_sync = true;
       }
@@ -1811,9 +1804,19 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
         sample.degradation_priority = 0;
       }
       if (subs) {
-        if (subs.entries[subs_entry_index].sample_delta + last_subs_sample_index === j) {
-          sample.subsamples = subs.entries[subs_entry_index].subsamples;
-          last_subs_sample_index += subs.entries[subs_entry_index].sample_delta;
+        // sample_delta counts from the sample of the previous entry, sample numbers start at 1
+        while (subs_entry_index < subs.entries.length) {
+          const entry = subs.entries[subs_entry_index];
+          let sample_delta = entry.sample_delta;
+          if (subs_entry_index === 0 && sample_delta === 0) {
+            sample_delta = 1; // as GPAC does, read a first sample_delta of 0 as 1
+          }
+          if (last_subs_sample_index + sample_delta > j + 1) break;
+          last_subs_sample_index += sample_delta;
+          subs_entry_index++;
+          if (!sample.subsamples) {
+            sample.subsamples = entry.subsamples;
+          }
         }
       }
       if (sbgps.length > 0 || sgpds.length > 0) {
@@ -1872,6 +1875,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
             default_sample_flags = trex ? trex.default_sample_flags : 0;
           }
           traf.sample_number = 0;
+          traf.first_sample_index = trak.samples.length;
           /* process sample groups */
           if (traf.sbgps.length > 0) {
             ISOFile.initSampleGroups(trak, traf, traf.sbgps, trak.mdia.minf.stbl.sgpds, traf.sgpds);
@@ -1961,7 +1965,6 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
                 degradation_priority: sample_flags & 0xffff,
               };
 
-              traf.first_sample_index = trak.samples.length;
               trak.samples.push(sample);
 
               if (
@@ -1983,9 +1986,13 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
             trak.has_fragment_subsamples = true;
             let sample_index = traf.first_sample_index;
             for (let j = 0; j < traf.subs.entries.length; j++) {
+              // sample_delta counts from the last sample of the previous track fragment
               sample_index += traf.subs.entries[j].sample_delta;
-              const sample = trak.samples[sample_index - 1];
-              sample.subsamples = traf.subs.entries[j].subsamples;
+              const sample =
+                sample_index > traf.first_sample_index ? trak.samples[sample_index - 1] : undefined;
+              if (sample && !sample.subsamples) {
+                sample.subsamples = traf.subs.entries[j].subsamples;
+              }
             }
           }
         }
