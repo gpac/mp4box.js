@@ -1068,12 +1068,11 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
     for (let j = 0; j < trak.samples.length; j++) {
       const sample = trak.samples[j];
       if (j === 0) {
-        seek_sample_num = 0;
         timescale = sample.timescale;
       } else if (sample.cts > time * sample.timescale) {
-        seek_sample_num = j - 1;
         break;
       }
+      seek_sample_num = j;
       if (useRap && sample.is_sync) {
         rap_seek_sample_num = j;
       }
