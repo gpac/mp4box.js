@@ -95,6 +95,10 @@ export class Box {
       stream.writeUint32(this.size);
     }
     stream.writeString(this.type, undefined, 4);
+    if (this.size > MAX_UINT32 || this.original_size === 1) {
+      this.sizePosition = stream.getPosition();
+      stream.writeUint64(this.size);
+    }
     if (this.type === 'uuid') {
       const uuidBytes = new Uint8Array(16);
       for (let i = 0; i < 16; i++) {
@@ -102,10 +106,17 @@ export class Box {
       }
       stream.writeUint8Array(uuidBytes);
     }
-    if (this.size > MAX_UINT32 || this.original_size === 1) {
-      this.sizePosition = stream.getPosition();
-      stream.writeUint64(this.size);
-    }
+  }
+
+  /**
+   * Updates the size in the header, once the content of the box is written
+   * @bundle box-write.js
+   */
+  adjustSize(stream: DataStream) {
+    Log.debug('BoxWriter', 'Adjusting box ' + this.type + ' with new size ' + this.size);
+    // the 64-bit size field starts with the high 32 bits
+    const isLarge = this.original_size === 1;
+    stream.adjustUint32(isLarge ? this.sizePosition + 4 : this.sizePosition, this.size);
   }
 
   /** @bundle box-write.js */

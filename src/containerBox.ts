@@ -22,8 +22,7 @@ export class ContainerBox extends Box {
       }
     }
     /* adjusting the size, now that all sub-boxes are known */
-    Log.debug('BoxWriter', 'Adjusting box ' + this.type + ' with new size ' + this.size);
-    stream.adjustUint32(this.sizePosition, this.size);
+    this.adjustSize(stream);
   }
 
   /** @bundle box-print.js */

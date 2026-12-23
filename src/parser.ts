@@ -55,16 +55,6 @@ export function parseOneBox(
     "Found box of type '" + type + "' and size " + size + ' at position ' + start,
   );
   hdr_size = 8;
-  if (type === 'uuid') {
-    if (stream.getEndPosition() - stream.getPosition() < 16 || parentSize - hdr_size < 16) {
-      stream.seek(start);
-      Log.debug('BoxParser', 'Not enough bytes left in the parent box to parse a UUID box');
-      return { code: ErrorCode.ERR_NOT_ENOUGH_DATA };
-    }
-    uuid = parseUUID(stream);
-    hdr_size += 16;
-    box_type = uuid;
-  }
   if (size === 1) {
     if (
       stream.getEndPosition() - stream.getPosition() < 8 ||
@@ -95,6 +85,17 @@ export function parseOneBox(
         size = stream.getEndPosition() - start;
       }
     }
+  }
+  // the extended type comes after the extended size
+  if (type === 'uuid') {
+    if (stream.getEndPosition() - stream.getPosition() < 16 || parentSize - hdr_size < 16) {
+      stream.seek(start);
+      Log.debug('BoxParser', 'Not enough bytes left in the parent box to parse a UUID box');
+      return { code: ErrorCode.ERR_NOT_ENOUGH_DATA };
+    }
+    uuid = parseUUID(stream);
+    hdr_size += 16;
+    box_type = uuid;
   }
   if (size !== 0 && size < hdr_size) {
     Log.error(

@@ -1,7 +1,6 @@
 import { Box, FullBox } from '#/box';
 import type { MultiBufferStream } from '#/buffer';
 import { ErrorCode } from '#/constants';
-import { Log } from '#/log';
 import { parseOneBox } from '#/parser';
 
 export class drefBox extends FullBox {
@@ -37,7 +36,6 @@ export class drefBox extends FullBox {
       this.size += this.entries[i].size;
     }
     /* adjusting the size, now that all sub-boxes are known */
-    Log.debug('BoxWriter', 'Adjusting box ' + this.type + ' with new size ' + this.size);
-    stream.adjustUint32(this.sizePosition, this.size);
+    this.adjustSize(stream);
   }
 }
