@@ -150,7 +150,6 @@ export class trakBox extends ContainerBox {
   lastValidSample: number;
   sample_groups_info: Array<SampleGroupInfo>;
   first_dts: number;
-  first_traf_merged: boolean;
   has_fragment_subsamples: boolean;
 }
 export class edtsBox extends ContainerBox {

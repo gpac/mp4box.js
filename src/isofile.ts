@@ -1914,17 +1914,12 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
               trak.samples_duration += duration;
 
               let dts: number;
-              if (trak.first_traf_merged || k > 0) {
-                dts =
-                  trak.samples[trak.samples.length - 1].dts +
-                  trak.samples[trak.samples.length - 1].duration;
+              const previous_sample = trak.samples[trak.samples.length - 1];
+              if (traf.sample_number === 0 && traf.tfdt) {
+                // the track fragment gives the decode time of its first sample
+                dts = traf.tfdt.baseMediaDecodeTime;
               } else {
-                if (traf.tfdt) {
-                  dts = traf.tfdt.baseMediaDecodeTime;
-                } else {
-                  dts = 0;
-                }
-                trak.first_traf_merged = true;
+                dts = previous_sample ? previous_sample.dts + previous_sample.duration : 0;
               }
 
               let cts = dts;
