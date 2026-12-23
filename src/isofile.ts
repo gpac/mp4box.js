@@ -374,6 +374,11 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
 
     if (this.restoreParsePosition) {
       if (!this.restoreParsePosition()) {
+        if (this.parsingMdat) {
+          /* still inside an 'mdat' whose buffers may already be released,
+             the next byte to fetch follows the data received so far */
+          this.nextParsePosition = this.stream.getEndFilePositionAfter(this.nextParsePosition);
+        }
         return;
       }
     }
