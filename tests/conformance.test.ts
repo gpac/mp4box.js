@@ -182,7 +182,8 @@ function traverseMP4(root: Array<Box>, testFile: string, withProperties = false)
 Object.values(files.file_metadata).forEach(meta => {
   if (meta.published) {
     const relPath = meta.abs_filepath.slice(publishedPrefix.length);
-    const [firstFolder, ...rest] = relPath.split(path.sep);
+    // The manifest uses forward slashes on every platform.
+    const [firstFolder, ...rest] = relPath.split('/');
     if (firstFolder && rest.length) {
       const testName = rest.join(path.sep);
       const file_path = path.join(import.meta.dirname, '..', '.cache', 'files', meta.abs_filepath);
