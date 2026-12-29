@@ -1678,7 +1678,8 @@ export class DataStream {
     for (let i = 0; i < structDefinition.length; i += 1) {
       const t = structDefinition[i][1];
       const v = this.readType(t, struct);
-      if (!v) {
+      // Only undefined signals a failed read; 0 and '' are valid values.
+      if (v === undefined) {
         if (this.failurePosition === 0) {
           this.failurePosition = this.position;
         }
@@ -1873,7 +1874,7 @@ export class DataStream {
                   value = [];
                   while (!this.isEof()) {
                     const u = this.readType(ta, struct);
-                    if (!u) break;
+                    if (u === undefined) break;
                     value.push(u);
                   }
                 } else {
@@ -1891,7 +1892,7 @@ export class DataStream {
                 const pos = this.position;
                 try {
                   const type = this.readType(ta, struct);
-                  if (!type) {
+                  if (type === undefined) {
                     this.position = pos;
                     break;
                   }
@@ -1905,7 +1906,7 @@ export class DataStream {
               value = new Array(length);
               for (let i = 0; i < length; i++) {
                 const type = this.readType(ta, struct);
-                if (!type) return;
+                if (type === undefined) return;
                 value[i] = type;
               }
             }
