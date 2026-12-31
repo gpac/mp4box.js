@@ -59,7 +59,7 @@ Similar to `MP4Box -info file.mp4`, MP4Box.js can provide general information ab
 ```javascript
 var MP4Box = require('mp4box'); // Or whatever import method you prefer.
 var mp4boxfile = MP4Box.createFile();
-mp4boxfile.onError = function(e) {};
+mp4boxfile.onError = function(module, message) {};
 mp4boxfile.onReady = function(info) {};
 mp4boxfile.appendBuffer(data);
 mp4boxfile.appendBuffer(data);
@@ -204,15 +204,18 @@ Audio-specific information object:
 - **channel_count**: Number, number of channels as indicated in the media header (for E-AC3, derived from the first independent substream and its dependent channels in `dec3`),
 - **sample_size**: Number, size in bits of an uncompressed audio sample as indicated in the media header,
 
-#### onError(e)
+#### onError(module, message)
 
-Indicates that an error has occurred during the processing. `e` is a String.
+Receives the module name and error message when an error is reported to this file.
 
 ```javascript
-mp4boxfile.onError = function (e) {
-  console.log('Received Error Message ' + e);
+mp4boxfile.onError = function (module, message) {
+  console.log(module, message);
 };
 ```
+
+To silence MP4Box.js console output for all files, call `MP4Box.Log.setLogLevel(MP4Box.Log.quiet)`.
+File `onError` callbacks still run. Use `MP4Box.Log.setLogLevel(MP4Box.Log.error)` to restore the default level.
 
 #### appendBuffer(data)
 

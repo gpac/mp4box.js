@@ -6,6 +6,7 @@ import type { ISOFile } from './isofile';
  */
 const start = new Date();
 
+const LOG_LEVEL_QUIET = 5;
 const LOG_LEVEL_ERROR = 4;
 const LOG_LEVEL_WARNING = 3;
 const LOG_LEVEL_INFO = 2;
@@ -18,14 +19,17 @@ export const Log = {
     if (level === this.debug) log_level = LOG_LEVEL_DEBUG;
     else if (level === this.info) log_level = LOG_LEVEL_INFO;
     else if (level === this.warn) log_level = LOG_LEVEL_WARNING;
-    else if (level === this.error) log_level = LOG_LEVEL_ERROR;
+    else if (level === this.quiet) log_level = LOG_LEVEL_QUIET;
     else log_level = LOG_LEVEL_ERROR;
   },
+  quiet(_module: string, _msg?: string) {
+    // A no-op logger so setLogLevel(Log.quiet) uses the same API as the other levels.
+  },
   debug(module: string, msg?: string) {
-    if (console.debug === undefined) {
-      console.debug = console.log;
-    }
     if (LOG_LEVEL_DEBUG >= log_level) {
+      if (console.debug === undefined) {
+        console.debug = console.log;
+      }
       console.debug(
         '[' + Log.getDurationString(new Date().getTime() - start.getTime(), 1000) + ']',
         '[' + module + ']',
