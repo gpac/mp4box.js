@@ -56,6 +56,19 @@ describe('Box type', () => {
     expect(onError).toHaveBeenCalled();
   });
 
+  it('keeps reporting parse errors to the file in quiet mode', () => {
+    Log.setLogLevel(Log.quiet);
+    try {
+      const { mp4, onError } = parse({}, ftyp('mp42'), moovWithUdta(), box('free'));
+
+      expect(mp4.boxes.map(b => b.type)).toEqual(['ftyp']);
+      expect(onError).toHaveBeenCalledWith('ISOFile', expect.stringContaining('Invalid data'));
+      expect(console.error).not.toHaveBeenCalled();
+    } finally {
+      Log.setLogLevel(Log.error);
+    }
+  });
+
   it('continues parsing on an invalid box type with allowInvalidBoxTypes', () => {
     const { mp4, onError } = parse(
       { allowInvalidBoxTypes: true },
