@@ -528,7 +528,8 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
          we create the information object and callback the application */
       if (this.onReady && !this.readySent) {
         this.readySent = true;
-        this.onReady(this.getInfo());
+        if (this.moov.mvhd) this.onReady(this.getInfo());
+        else Log.error('ISOFile', "Missing 'mvhd' box in 'moov' box", this);
       }
 
       /* See if any sample extraction or segment creation needs to be done with the available samples */
@@ -617,7 +618,8 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
   }
 
   getInfo(): Movie {
-    if (!this.moov) {
+    /* Without an mvhd there is no timescale or duration, so the moov can't be used */
+    if (!this.moov?.mvhd) {
       return {
         hasMoov: false,
         mime: '',
@@ -635,7 +637,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
       fragment_duration: this.getFragmentDuration(),
       isProgressive: this.isProgressive,
       hasIOD: this.moov.iods !== undefined,
-      brands: [this.ftyp.major_brand].concat(this.ftyp.compatible_brands),
+      brands: this.ftyp ? [this.ftyp.major_brand].concat(this.ftyp.compatible_brands) : [],
       created: new Date(_1904 + this.moov.mvhd.creation_time * 1000),
       modified: new Date(_1904 + this.moov.mvhd.modification_time * 1000),
       tracks: [] as Array<Track>,
@@ -743,7 +745,7 @@ export class ISOFile<TSegmentUser = unknown, TSampleUser = unknown> {
       movie.mime += movie.tracks[i].codec;
     }
     movie.mime += '"; profiles="';
-    movie.mime += this.ftyp.compatible_brands.join();
+    if (this.ftyp) movie.mime += this.ftyp.compatible_brands.join();
     movie.mime += '"';
 
     return movie;
